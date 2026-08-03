@@ -1,4 +1,4 @@
-#include "Dictionary.hpp"
+#include "dict.hpp"
 #include <iostream>
 
 
@@ -8,7 +8,7 @@
 
 
 void Program(){
-    Dictionary currentDict{};
+    Dict currentDict{};
     bool exitFlag{false};
 
     do{

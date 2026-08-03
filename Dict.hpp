@@ -3,7 +3,8 @@
 
 
 #include <vector>
-#include <iostream>
+#include <string>
+#include <string_view>
 #include <cassert>
 #include <optional>
 
@@ -23,11 +24,6 @@ namespace Objects{
         std::string name{};
         std::vector<Definition> definitions{};
     };
-
-    struct Dict{
-        std::string title{};
-        std::vector<Word> words{};
-    };
 }
 
 
@@ -39,27 +35,38 @@ private:
     using Example = Objects::Example;
     using Definition = Objects::Definition;
     using Word = Objects::Word;
-    using Dictionary = Objects::Dict;
+    using Dictionary = std::vector<Word>;
 
+    std::string m_title{};
     Dictionary m_dict{};
 
     //quick access of the actual vectors
 
 public:
-    //right now we have no constructor since we wont have initial data to put in it
+    //right now, we just have a constructor to initialize the Dictionary with a name
+    explicit Dict(std::string_view title = "Untitled") 
+        : m_title {title}
+    {}
 
 
+    void setTitle(std::string_view title){
+        m_title = title;
+    }
 
-    //getters (return read-only data structures)
-    const Dictionary& getDictionary() const { return m_dict; }     //dictionary
-    const Word& getWord(std::size_t i_word) const { return m_dict.words[i_word]; }     //specified word
-    const Definition& getDefinition(std::size_t i_word, std::size_t i_def) const { return m_dict.words[i_word].definitions[i_def]; }    //specified definition
-    const Example& getExample(std::size_t i_word, std::size_t i_def, std::size_t i_ex) const { return m_dict.words[i_word].definitions[i_def].examples[i_ex]; }   //specified example
+
+    //getters that return the objects themselves
+    //really just my sad attempt at making a basic API for accessing data externally if need be
+
+    const Dict& getDictionary() const { return *this; }     //returns the current class instance
+
+    const Word& getWord(std::size_t i_word) const { return m_dict[i_word]; }     //returns the specified word struct
+    const Definition& getDefinition(std::size_t i_word, std::size_t i_def) const { return m_dict[i_word].definitions[i_def]; }    //returns specified definition struct
+    const Example& getExample(std::size_t i_word, std::size_t i_def, std::size_t i_ex) const { return m_dict[i_word].definitions[i_def].examples[i_ex]; }   //returns specified example struct
 
 
 
     bool wordExists(std::string_view wordString) const{
-        for(const auto& word : m_dict.words){
+        for(const auto& word : m_dict){
             if (word.name == wordString)
                 return true;
         }
@@ -68,7 +75,7 @@ public:
 
 
     bool defExists(std::size_t i_word, std::string_view wordString) const{
-        for(const auto& definition: m_dict.words[i_word].definitions){
+        for(const auto& definition: m_dict[i_word].definitions){
             if (definition.description == wordString)
                 return true;
         }
@@ -76,7 +83,7 @@ public:
     }
 
     bool exExists(std::size_t i_word, std::size_t i_def, std::string_view exString) const{
-        for(const auto& example: m_dict.words[i_word].definitions[i_def].examples){
+        for(const auto& example: m_dict[i_word].definitions[i_def].examples){
             if (example.text == exString)
                 return true;
         }
@@ -85,19 +92,18 @@ public:
 
 
     //for the sake of reducing boilerplate (and saving my sanity)
-    //I'm gonna make getter functions to avoid nested dot operators
+    //I'm gonna make helper functions to avoid nested dot operators
 
-    //and because I suck, I'm gonna nest them
+    //and because I am a masochist, I'm gonna nest them
 
     //  second one calls the previous
 
     //  good luck remembering this a month from now
 
-    //also i added aliases
 
     
 
-    auto& words() { return m_dict.words; }
+    auto& words() { return m_dict; }
     Word& word(std::size_t i_word) { return words()[i_word]; }
 
     auto& definitions(std::size_t i_word) { return word(i_word).definitions; }
@@ -209,14 +215,7 @@ public:
 
 
 
-
-
-
-
     //next section is likely not needed
-
-
-
 
 
     //because the following 3 functions are const, we need to overload the non-const getters to allow for const versions
@@ -227,8 +226,9 @@ public:
 
     //when you pass it a const version of m_dict, it is considered a different function
     //recall that overload functions cannot be distinguished based on return type
+    //treating the member variables as const is enough to make it an overload
 
-    const auto& words() const { return m_dict.words; }
+    const auto& words() const { return m_dict; }
     const Word& word(std::size_t i_word) const { return words()[i_word]; }
 
     const auto& definitions(std::size_t i_word) const { return word(i_word).definitions; }
@@ -272,14 +272,13 @@ public:
     //gonna use optional to invoke fail state
     std::optional<std::size_t> findWordIndex(std::string_view wordString) const{
 
-        for (std::size_t i{0}; i < m_dict.words.size(); ++i){
-            if (m_dict.words[i].name == wordString)
+        for (std::size_t i{0}; i < m_dict.size(); ++i){
+            if (m_dict[i].name == wordString)
                 return i;
         }
 
         return {};
     }
-
 
 };
 
