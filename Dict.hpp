@@ -54,14 +54,17 @@ public:
     }
 
 
-    //getters that return the objects themselves
-    //really just my sad attempt at making a basic API for accessing data externally if need be
+    //expose the size of the array cuz why not
+    std::size_t size() const { return std::size(m_dict); }
 
-    const Dict& getDictionary() const { return *this; }     //returns the current class instance
+    //just to make emptiness check easy, i added a dedicated helper function
+    bool empty() const { return (std::size(m_dict) == 0); }
 
-    const Word& getWord(std::size_t i_word) const { return m_dict[i_word]; }     //returns the specified word struct
-    const Definition& getDefinition(std::size_t i_word, std::size_t i_def) const { return m_dict[i_word].definitions[i_def]; }    //returns specified definition struct
-    const Example& getExample(std::size_t i_word, std::size_t i_def, std::size_t i_ex) const { return m_dict[i_word].definitions[i_def].examples[i_ex]; }   //returns specified example struct
+
+    //shortcuts for accessing beginning and end indices
+    std::size_t start() const { return 0; }
+    std::size_t end() const { return (std::size(m_dict) - 1); }             //might need to be upgraded later (if size is 0, this wont work)
+
 
 
 
@@ -89,7 +92,25 @@ public:
         }
         return false;
     }
+    
 
+    //publicly available getters that return read-only references to the objects
+    //really just my sad attempt at making a basic API for accessing data externally if need be
+
+    const Dict& getDictionary() const { return *this; }     //returns the current class instance
+
+    const Word& getWord(std::size_t i_word) const { return m_dict[i_word]; }     //returns the specified word struct
+    const Definition& getDefinition(std::size_t i_word, std::size_t i_def) const { return m_dict[i_word].definitions[i_def]; }    //returns specified definition struct
+    const Example& getExample(std::size_t i_word, std::size_t i_def, std::size_t i_ex) const { return m_dict[i_word].definitions[i_def].examples[i_ex]; }   //returns specified example struct
+
+
+
+
+    
+
+//writeable getters
+//private because we don't want any outside writing
+private:
 
     //for the sake of reducing boilerplate (and saving my sanity)
     //I'm gonna make helper functions to avoid nested dot operators
@@ -99,10 +120,6 @@ public:
     //  second one calls the previous
 
     //  good luck remembering this a month from now
-
-
-    
-
     auto& words() { return m_dict; }
     Word& word(std::size_t i_word) { return words()[i_word]; }
 
@@ -112,6 +129,9 @@ public:
     auto& examples(std::size_t i_word, std::size_t i_def) { return definition(i_word, i_def).examples; }
 
 
+
+//relies upon the above getters
+public:
 
     //function to add new word to the dictionary
     //if word already exists, refuse to add it
@@ -215,6 +235,13 @@ public:
 
 
 
+
+
+
+
+
+#ifdef extras
+
     //next section is likely not needed
 
 
@@ -228,6 +255,8 @@ public:
     //recall that overload functions cannot be distinguished based on return type
     //treating the member variables as const is enough to make it an overload
 
+
+private:
     const auto& words() const { return m_dict; }
     const Word& word(std::size_t i_word) const { return words()[i_word]; }
 
@@ -236,6 +265,8 @@ public:
 
     const auto& examples(std::size_t i_word, std::size_t i_def) const { return definition(i_word, i_def).examples; }
 
+
+public:
 
     //helper function for returning a vector of just the words
     std::vector<std::string_view> getWordNames() const{
@@ -279,6 +310,8 @@ public:
 
         return {};
     }
+
+#endif
 
 };
 

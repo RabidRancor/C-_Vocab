@@ -1,24 +1,11 @@
-#include "dict.hpp"
-#include <iostream>
+#include "Dict.hpp"
+#include "DictUI.hpp"
 
 
-
-
-
-
-
-void Program(){
-    Dict currentDict{};
-    bool exitFlag{false};
-
-    do{
-
-
-    } while(!exitFlag);
-}
 
 
 int main(){
-    Program();
+    DictUI session{};
+    session.run();
     return 0;
 }
