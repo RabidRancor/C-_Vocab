@@ -30,22 +30,33 @@ namespace UI
 
     constexpr std::array menuChoices {
         "Set new title for dictionary"sv,          //1
-        "Import data for dictionary"sv,            //2
-        "Export data from dictionary"sv,           //3
-        "Show words"sv,                            //4
-        "Show definitions for word"sv,             //5
-        "Show examples for definition"sv,          //6
-        "Add word to dictionary"sv,                //7
-        "Remove word from dictionary"sv,           //8
-        "Add definition for word"sv,               //9
-        "Remove definition from word"sv,           //10
-        "Add example for word definition"sv,       //11
-        "Remove example from word definition"sv,   //12
+
+        "Add word to dictionary"sv,                //2
+        "Add definition for word"sv,               //3
+        "Add example for word definition"sv,       //4
+
+        "Remove word from dictionary"sv,           //5
+        "Remove definition from word"sv,           //6
+        "Remove example from word definition"sv,   //7
+
+        "Show metadata"sv,                         //8
+        "Show words"sv,                            //9
+        "Show definitions for word"sv,             //10
+        "Show examples for definition"sv,          //11
+
+        "Import data for dictionary"sv,            //12
+        "Export data from dictionary"sv,           //13
+
         "Exit program"sv                           //0 
     };
 
 }
 
+
+//little function to avoid boilerplate of having to concatenate quotation marks
+std::string quote(std::string_view text){
+    return ("\"" + std::string{text} + "\"");
+}
 
 
 
@@ -68,48 +79,111 @@ public:
 
 
     //1
-    void setTitle(){
-        std::string_view prompt{"New dictionary title: "};
+    void changeTitle(){
+        constexpr std::string_view prompt{"Enter new dictionary title: "};
 
-        //have to provide the type in angle brackets since CTAD doesn't seem to work on function templates
-        std::string title{ askUserInput<std::string> (prompt)};
+        //has to be std::string
+        //when it was std::string_view, it spit out garbage
+        std::string title{ askUserInput<std::string> (prompt) };
 
         current.setTitle(title);
-        std::cout<<"Dictionary title set to \""<<title<<"\"\n";
+        std::cout<<"Dictionary title set to "<<quote(title)<<'\n';
     }
 
 
     //4
+    void metadata(){
+        std::size_t numWords{current.wordCount()};
+        std::size_t numDef{0};
+        std::size_t numEx{0};
+
+        //I designed helper functions for this, but they weren't really needed for this task
+        //for each word in the std::vector of Word objects
+        for (const auto& word : current.getWords()){
+            
+            //.definitions refers to the field in struct Word, not to the private helper function definitions()
+            numDef += std::size(word.definitions);
+
+            //for each definition in the std::vector of Dictionary objects
+            for (const auto& def: word.definitions)
+
+                //get the amount of elements in the std::vector holding the examples for a given definition
+                numEx += std::size(def.examples);
+        }
+
+        std::cout<<"Title: "<<current.title()<<'\n';
+        std::cout<<"Words: "<<numWords<<'\n';
+        std::cout<<"Definitions: "<<numDef<<'\n';
+        std::cout<<"Examples: "<<numEx<<'\n';
+
+    }
+
+
+    //5
     void showWords(){
 
         //if there are no words, just tell the user it's empty
         if( current.empty() ){
-            std::cout<<"Empty dictionary.\n";
+            std::cout<<"Empty dictionary\n";
             return;
         }
 
-        std::cout<<"There are "<<current.size()<<" words\n";
-        std::string_view rangePrompt{"0. Full List\n1. Range"};
+
+        //made this a variable solely for the sake of the ternary operator
+        std::size_t dictSize{current.wordCount()};
+
+        std::cout<<"Dictionary contains "<<dictSize<<" word"<<( (dictSize > 1) ? "s" : "")<<'\n';
+        
+        constexpr std::string_view rangePrompt{"Which words do you want to view (0 -> Full List, 1 -> Range): "};
 
 
-        //ugly ternary operator
 
         //if the user inputs 1, then the user is prompted to type in a start and end index
         //  function askUserRange() returns a std::pair<std::size_t, std::size_t>
 
         //if the user inputs 0, then it sets the range to the indices of the entire dictionary
-        const std::pair bounds{ 
-                (askUserInput<bool> (rangePrompt))
-                ? askUserRange( UI::begin, UI::end, current.start(), current.end() )
-                : std::pair{current.start(), current.end()}
-        };
+        //because the UI uses 1-indexing, we need to offset the indices by 1
 
+        //default the bounds to the min and max of the wordList
+        std::pair<std::size_t, std::size_t> bounds { current.start(), current.end()};
 
-        //this method allowed me to avoid repeating this for each condition
-        for (std::size_t i{bounds.first}; i<=bounds.second; ++i){
-            std::cout<<(i+1)<<". "<<current.getWord(i).name<<'\n';
+        //if user chooses 1, then ask for a range
+        if (askUserInput<bool> (rangePrompt)) 
+        {
+            //since we are adding 1 to the indices, it needs to be compared against the bounds + 1
+            //since it needs to know if:
+            //      inputted min is at least the vector min + 1
+            //      inputed max is at moost the vector max + 1
+            bounds = askUserRange( UI::begin, UI::end, current.start()+1, current.end()+1 );
+
+            //converts back to 0-indexing so we can use the below for loop (which assumes 0 indexing)
+            --bounds.first;
+            --bounds.second;
         }
 
+        std::cout<<'\n';
+
+        //this way allowed me to avoid repeating this for each condition
+        for (std::size_t i{bounds.first}; i<=bounds.second; ++i){
+            std::cout<<(i+1)<<". "<<current.wordString(i)<<'\n';
+        }
+    }
+
+
+    //8
+    void addWord(){
+        constexpr std::string_view prompt{"New word: "};
+
+        //has to be std::string or data gets corrupted
+        std::string newWord{ askUserInput<std::string> (prompt) };
+
+        //.addWord() only returns true if it's a unique word and has been successfully added
+        if(current.addWord(newWord)){
+            std::cout<<quote(newWord)<<" added to dictionary\n";
+            return;
+        }
+
+        std::cout<<'\"'<<newWord<<"\" is already in the dictionary\n";
     }
 
     //------------------------------------------------------------------------
@@ -134,29 +208,28 @@ public:
 
 
     bool selectOption(){
-        std::string_view selection{"Selection: "};
+        constexpr std::string_view selection{"Selection: "};
 
         int choice{ askUserInput<int>(selection) };
 
-
+        std::cout<<'\n';
         switch(choice)
         {
         case 0:
             return false;
         case 1:
-            setTitle();
+            changeTitle();
             break;
-        
         case 2:
-
+            addWord();
             break;
-
-        case 3:
-
+        case 8:
+            metadata();
             break;
-        case 4:
+        case 9:
             showWords();
             break;
+
         }
         
         return true;

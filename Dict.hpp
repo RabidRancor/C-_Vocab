@@ -24,6 +24,7 @@ namespace Objects{
         std::string name{};
         std::vector<Definition> definitions{};
     };
+
 }
 
 
@@ -35,37 +36,113 @@ private:
     using Example = Objects::Example;
     using Definition = Objects::Definition;
     using Word = Objects::Word;
-    using Dictionary = std::vector<Word>;
 
     std::string m_title{};
-    Dictionary m_dict{};
+    std::vector<Word> m_dict{};
 
-    //quick access of the actual vectors
+
+
+
+
+    //for the sake of reducing boilerplate (and saving my sanity)
+    //I'm gonna make helper functions to avoid nested dot operators
+    //and because I am a masochist, I'm gonna nest them
+    //   i.e. second one calls the previous
+
+    //good luck remembering this a month from now
+
+    //private because of weird const issues I was running into when trying to use in DictUI.hpp
+
+
+
+    //read-only getters
+
+    const auto& words() const { return m_dict; }
+    const Word& word(std::size_t i_word) const { return words()[i_word]; }
+
+    const auto& definitions(std::size_t i_word) const { return word(i_word).definitions; }
+    const Definition& definition(std::size_t i_word, std::size_t i_def) const { return definitions(i_word)[i_def]; }
+
+    const auto& examples(std::size_t i_word, std::size_t i_def) const { return definition(i_word, i_def).examples; }
+    const Example& example(std::size_t i_word, std::size_t i_def, std::size_t i_ex) const { return examples(i_word, i_def)[i_ex]; }
+
+
+
+    //writeable getters
+    //overloads the previous getters for non-const
+
+    auto& words() { return m_dict; }
+    Word& word(std::size_t i_word) { return words()[i_word]; }
+
+    auto& definitions(std::size_t i_word) { return word(i_word).definitions; }
+    Definition& definition(std::size_t i_word, std::size_t i_def) { return definitions(i_word)[i_def]; }
+
+    auto& examples(std::size_t i_word, std::size_t i_def) { return definition(i_word, i_def).examples; }
+
+
+
+
 
 public:
+
     //right now, we just have a constructor to initialize the Dictionary with a name
-    explicit Dict(std::string_view title = "Untitled") 
-        : m_title {title}
+    explicit Dict(std::string_view defaultTitle = "Untitled") 
+        : m_title {defaultTitle}
     {}
 
 
-    void setTitle(std::string_view title){
-        m_title = title;
-    }
+    //access the member variable m_title
+    const std::string& title() { return m_title; }
+
+    //publicly available getters that return read-only references to the objects
+    //going to use these to read and iterate through the dictionary from the UI
+
+    const Dict& getDictionary() const { return *this; }             //returns the current class instance
+
+    const std::vector<Word>& getWords() const { return words(); }          //returns the vector of word objects
+
+    const std::vector<Definition>& getDefinitions(std::size_t i_word) const { return definitions(i_word); }     //returns the vector of definition objects
+
+    const std::vector<Example>& getExamples(std::size_t i_word, std::size_t i_def) const { return examples(i_word, i_def); }        //returns vector of example objects
 
 
-    //expose the size of the array cuz why not
-    std::size_t size() const { return std::size(m_dict); }
+
+    //for getting the actual text out of an object
+    //war against boilerplate and repetition
+    std::string wordString(std::size_t i_word) const { return word(i_word).name; }
+    std::string defString(std::size_t i_word, std::size_t i_def) const { return definition(i_word, i_def).description; }
+    std::string exString(std::size_t i_word, std::size_t i_def, std::size_t i_ex) const { return example(i_word, i_def, i_ex).text; }
+
 
     //just to make emptiness check easy, i added a dedicated helper function
     bool empty() const { return (std::size(m_dict) == 0); }
 
 
-    //shortcuts for accessing beginning and end indices
+    //return number of words in the dictionary
+    std::size_t wordCount() const { 
+        return std::size( m_dict ); }
+
+    //return number of definitions for a word
+    std::size_t defCount(std::size_t i_word) const {
+        return std::size( definitions(i_word) );
+    }
+
+    //return number of examples for a given word and definition
+    std::size_t exCount(std::size_t i_word, std::size_t i_def) const{
+        return std::size( examples(i_word, i_def) );
+    }
+
+
+    //shortcuts for accessing beginning and end indices of the word list
     std::size_t start() const { return 0; }
     std::size_t end() const { return (std::size(m_dict) - 1); }             //might need to be upgraded later (if size is 0, this wont work)
 
 
+
+
+    void setTitle(std::string_view title){
+        m_title = title;
+    }
 
 
     bool wordExists(std::string_view wordString) const{
@@ -78,7 +155,7 @@ public:
 
 
     bool defExists(std::size_t i_word, std::string_view wordString) const{
-        for(const auto& definition: m_dict[i_word].definitions){
+        for(const auto& definition: definitions(i_word)){
             if (definition.description == wordString)
                 return true;
         }
@@ -86,7 +163,7 @@ public:
     }
 
     bool exExists(std::size_t i_word, std::size_t i_def, std::string_view exString) const{
-        for(const auto& example: m_dict[i_word].definitions[i_def].examples){
+        for(const auto& example: examples(i_word, i_def)){
             if (example.text == exString)
                 return true;
         }
@@ -94,44 +171,7 @@ public:
     }
     
 
-    //publicly available getters that return read-only references to the objects
-    //really just my sad attempt at making a basic API for accessing data externally if need be
 
-    const Dict& getDictionary() const { return *this; }     //returns the current class instance
-
-    const Word& getWord(std::size_t i_word) const { return m_dict[i_word]; }     //returns the specified word struct
-    const Definition& getDefinition(std::size_t i_word, std::size_t i_def) const { return m_dict[i_word].definitions[i_def]; }    //returns specified definition struct
-    const Example& getExample(std::size_t i_word, std::size_t i_def, std::size_t i_ex) const { return m_dict[i_word].definitions[i_def].examples[i_ex]; }   //returns specified example struct
-
-
-
-
-    
-
-//writeable getters
-//private because we don't want any outside writing
-private:
-
-    //for the sake of reducing boilerplate (and saving my sanity)
-    //I'm gonna make helper functions to avoid nested dot operators
-
-    //and because I am a masochist, I'm gonna nest them
-
-    //  second one calls the previous
-
-    //  good luck remembering this a month from now
-    auto& words() { return m_dict; }
-    Word& word(std::size_t i_word) { return words()[i_word]; }
-
-    auto& definitions(std::size_t i_word) { return word(i_word).definitions; }
-    Definition& definition(std::size_t i_word, std::size_t i_def) { return definitions(i_word)[i_def]; }
-
-    auto& examples(std::size_t i_word, std::size_t i_def) { return definition(i_word, i_def).examples; }
-
-
-
-//relies upon the above getters
-public:
 
     //function to add new word to the dictionary
     //if word already exists, refuse to add it
@@ -167,11 +207,6 @@ public:
 
         return true;
     }
-
-
-    //the overloaded getter functions let me essentially alias some nasty nested dot operator stuff
-    //while maintaining indexing
-
 
 
     //function to add new definition for given word
@@ -255,15 +290,6 @@ public:
     //recall that overload functions cannot be distinguished based on return type
     //treating the member variables as const is enough to make it an overload
 
-
-private:
-    const auto& words() const { return m_dict; }
-    const Word& word(std::size_t i_word) const { return words()[i_word]; }
-
-    const auto& definitions(std::size_t i_word) const { return word(i_word).definitions; }
-    const Definition& definition(std::size_t i_word, std::size_t i_def) const { return definitions(i_word)[i_def]; }
-
-    const auto& examples(std::size_t i_word, std::size_t i_def) const { return definition(i_word, i_def).examples; }
 
 
 public:

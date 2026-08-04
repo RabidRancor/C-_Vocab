@@ -8,6 +8,7 @@
 #include <type_traits>      //for  std::is_same_v  and  std::is_integral_v
 #include <utility>          //for  std::pair
 #include <cassert>
+#include <optional>
 
 
 
@@ -39,6 +40,8 @@ inline bool checkInput(std::istream& buffer){
 //created this function because I found myself repeating input validation boilerplate a lot
 //decided not to make the warning message customizable, because it's unnecessary and should be object-agnostic
 
+//if user presses enter (empty), it exits the function
+
 template <typename T>
 T askUserInput(std::string_view prompt){
     T output{};
@@ -63,8 +66,11 @@ T askUserInput(std::string_view prompt){
             //std::getline() is much cleaner than operator>> so doesnt need full validation function
 
             //if it successfully extracts string (with spaces)
-            if(std::getline(std::cin, output))
+            if(std::getline(std::cin, output)){
+
+                //if user enters valid input and it extracts properly
                 return output;
+            }
 
             //otherwise, turn off failure mode and restart
             std::cin.clear();
@@ -86,12 +92,15 @@ T askUserInput(std::string_view prompt){
 
 
 
+
 //since this will be used by a couple functions
 //returns the min and max
 
 //user must pass in the min and max indices of the container object
 
 //supports negative indexing, since it's templated and not forced to use std::size_t
+
+//if user presses enter (empty), it exits functions
 
 
 template <typename T>
@@ -140,8 +149,5 @@ std::pair<T, T> askUserRange(std::string_view minPrompt, std::string_view maxPro
 
     return {lower, upper};
 }
-
-
-
 
 #endif
