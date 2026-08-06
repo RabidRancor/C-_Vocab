@@ -26,6 +26,8 @@ namespace UI
     constexpr std::string_view begin{"Enter start index: "};
     constexpr std::string_view end{"Enter end index: "};
 
+    constexpr std::string_view whichWord{"Which word does it belong to? "};
+    constexpr std::string_view whichDef{"Which definition does it belong to? "};
 
 
     constexpr std::array menuChoices {
@@ -40,9 +42,8 @@ namespace UI
         "Remove example from word definition"sv,   //7
 
         "Show metadata"sv,                         //8
-        "Show words"sv,                            //9
-        "Show definitions for word"sv,             //10
-        "Show examples for definition"sv,          //11
+        "Show word list"sv,                        //9
+        "Search for word"sv,                       //10
 
         "Import data for dictionary"sv,            //12
         "Export data from dictionary"sv,           //13
@@ -75,6 +76,13 @@ private:
 
 public:
 
+    void showSingleWord(std::size_t i_word_input){
+        //if (const auto i_word = current.findWordIndex())
+    }
+
+
+
+
     //------------------------ PROGRAM FUNCTIONS -----------------------------
 
 
@@ -91,7 +99,104 @@ public:
     }
 
 
+    //2
+    void addWord(){
+        constexpr std::string_view prompt{"New word: "};
+
+        //has to be std::string or data gets corrupted
+        std::string newWord{ askUserInput<std::string> (prompt) };
+
+        //.addWord() only returns true if it's a unique word and has been successfully added
+        if(current.addWord(newWord)){
+            std::cout<<quote(newWord)<<" added to dictionary\n";
+            return;
+        }
+
+        std::cout<<'\"'<<newWord<<"\" is already in the dictionary\n";
+    }
+
+    
+    //3
+    void addDef(){
+        std::string inputWord{askUserInput<std::string> (UI::whichWord)};
+        
+        //need to extract the index of the word
+        //.addDef() takes care of any duplication/out of range stuff by being bool
+
+        std::size_t i_word{};
+
+        //continually prompt user until they give a valid word
+        while(true){
+
+            //if input word exists/extracts properly
+            if (const auto searchWord = current.findWordIndex(inputWord)){
+                i_word = *searchWord;
+                break;
+            }
+            else{
+                std::cout<<"Word not in dictionary. Try again.";
+                continue;
+            }
+        }
+
+        constexpr std::string_view prompt2{"New definition: "};
+        std::string inputDef{askUserInput<std::string> (prompt2)};
+
+        //.addDef() returns false if index is out of range or duplicate exists
+        if (current.addDef(i_word, inputDef))
+            std::cout<<"New definition added for "<<quote(inputWord)<<'\n';
+        else{
+            std::cout<<"Duplicate definition\n";
+        }
+    }
+
+
     //4
+    void addEx(){
+        std::string inputWord{askUserInput<std::string> (UI::whichWord)};
+        
+        //need to extract the index of the word
+        //.addDef() takes care of any duplication/out of range stuff by being bool
+
+        std::size_t i_word{};
+
+        //continually prompt user until they give a valid word
+        while(true){
+
+            //if input word exists/extracts properly
+            if (const auto searchWord = current.findWordIndex(inputWord)){
+                i_word = *searchWord;
+                break;
+            }
+            else{
+                std::cout<<"Word not in dictionary. Try again.";
+                continue;
+            }
+        }
+
+
+        #ifdef WORK_IN_PROGRESS
+
+        //get definition with index, not string
+        //need a function for showing definitions in enumerated list
+        //separate from askUserRange
+
+        constexpr std::string_view prompt{"New example: "};
+        std::string inputEx{askUserInput<std::string> (prompt)};
+
+        if (current.addEx(i_word, i_def, inputEx))
+            std::cout<<"New example added \n";
+        else{
+            std::cout<<"Duplicate example\n";
+        }
+
+        #endif
+    }
+        
+
+
+
+    //8
     void metadata(){
         std::size_t numWords{current.wordCount()};
         std::size_t numDef{0};
@@ -119,7 +224,7 @@ public:
     }
 
 
-    //5
+    //9
     void showWords(){
 
         //if there are no words, just tell the user it's empty
@@ -154,37 +259,24 @@ public:
             //since it needs to know if:
             //      inputted min is at least the vector min + 1
             //      inputed max is at moost the vector max + 1
-            bounds = askUserRange( UI::begin, UI::end, current.start()+1, current.end()+1 );
+
+
+            //had to cast it to std::size_t because it was treating 1 as int
+            bounds = askUserRange( UI::begin, UI::end, current.start(), current.end(), std::size_t{1});
 
             //converts back to 0-indexing so we can use the below for loop (which assumes 0 indexing)
-            --bounds.first;
-            --bounds.second;
+
         }
 
         std::cout<<'\n';
 
         //this way allowed me to avoid repeating this for each condition
         for (std::size_t i{bounds.first}; i<=bounds.second; ++i){
-            std::cout<<(i+1)<<". "<<current.wordString(i)<<'\n';
+            std::cout<<'('<<(i+1)<<") "<<current.wordString(i)<<'\n';
         }
     }
 
 
-    //8
-    void addWord(){
-        constexpr std::string_view prompt{"New word: "};
-
-        //has to be std::string or data gets corrupted
-        std::string newWord{ askUserInput<std::string> (prompt) };
-
-        //.addWord() only returns true if it's a unique word and has been successfully added
-        if(current.addWord(newWord)){
-            std::cout<<quote(newWord)<<" added to dictionary\n";
-            return;
-        }
-
-        std::cout<<'\"'<<newWord<<"\" is already in the dictionary\n";
-    }
 
     //------------------------------------------------------------------------
 
@@ -222,6 +314,12 @@ public:
             break;
         case 2:
             addWord();
+            break;
+        case 3:
+            addDef();
+            break;
+        case 4:
+            addEx();
             break;
         case 8:
             metadata();

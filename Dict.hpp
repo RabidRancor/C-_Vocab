@@ -94,7 +94,11 @@ public:
     //access the member variable m_title
     const std::string& title() { return m_title; }
 
-    //publicly available getters that return read-only references to the objects
+
+
+
+
+    //external getters that return read-only references to the objects
     //going to use these to read and iterate through the dictionary from the UI
 
     const Dict& getDictionary() const { return *this; }             //returns the current class instance
@@ -104,6 +108,8 @@ public:
     const std::vector<Definition>& getDefinitions(std::size_t i_word) const { return definitions(i_word); }     //returns the vector of definition objects
 
     const std::vector<Example>& getExamples(std::size_t i_word, std::size_t i_def) const { return examples(i_word, i_def); }        //returns vector of example objects
+
+
 
 
 
@@ -119,6 +125,7 @@ public:
 
 
     //return number of words in the dictionary
+    //equivalent to .size()
     std::size_t wordCount() const { 
         return std::size( m_dict ); }
 
@@ -269,7 +276,60 @@ public:
 
 
 
+    //need these functions to allow the user to find objects based on string inputs
 
+
+
+    //just refreshing myself on std::optional<>
+
+    //if it finds the word, it returns the index
+    //to assess this, you check the implicit bool conversion of an auto variable set equal to the return value of this function
+    //if it is true, then you can extract that value and use it
+    //otherwise, assume it failed and continue some loop or break or idk
+
+    //if it can't, it returns
+    std::optional<std::size_t> findWordIndex(std::string_view inputWord) const{
+
+        for (std::size_t i{0}; i < wordCount(); ++i){
+            if (wordString(i) == inputWord)
+                return i;
+        }
+
+        return {};
+    }
+
+
+    //returns the index of a desired definition based on string input
+    std::optional<std::size_t> findDefIndex(std::size_t i_word, std::string_view inputDef) const{
+
+        //check for out of range indices
+        //unsigned so only one inequality needed
+        if (i_word >= wordCount())
+            return {};
+
+
+        for (std::size_t i{0}; i< defCount(i_word); ++i){
+            if(defString(i_word, i) == inputDef)
+                return i;
+        }
+
+        return {};
+    }
+
+
+    std::optional<std::size_t> findExIndex(std::size_t i_word, std::size_t i_def, std::string_view inputEx) const{
+        
+        if (i_word >= wordCount() || i_def >= defCount(i_word))
+            return {};
+
+        
+        for (std::size_t i{0}; i<exCount(i_word, i_def); ++i){
+            if(exString(i_word, i_def, i) == inputEx)
+                return i;
+        }
+
+        return {};
+    }
 
 
 
@@ -325,17 +385,6 @@ public:
     }
 
 
-    //function to turn an input string into an index
-    //gonna use optional to invoke fail state
-    std::optional<std::size_t> findWordIndex(std::string_view wordString) const{
-
-        for (std::size_t i{0}; i < m_dict.size(); ++i){
-            if (m_dict[i].name == wordString)
-                return i;
-        }
-
-        return {};
-    }
 
 #endif
 

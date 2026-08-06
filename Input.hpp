@@ -100,11 +100,12 @@ T askUserInput(std::string_view prompt){
 
 //supports negative indexing, since it's templated and not forced to use std::size_t
 
-//if user presses enter (empty), it exits functions
+//offset allows for easy 1-indexing
 
+//T = T{0} apparently avoids potential narrowing errors
 
 template <typename T>
-std::pair<T, T> askUserRange(std::string_view minPrompt, std::string_view maxPrompt, T min, T max)
+std::pair<T, T> askUserRange(std::string_view minPrompt, std::string_view maxPrompt, T min, T max, T offset = T{0})
 {
 
     //even though I will be doing checks for this within the frontend,
@@ -117,13 +118,19 @@ std::pair<T, T> askUserRange(std::string_view minPrompt, std::string_view maxPro
     static_assert(std::is_integral_v<T>, "Object bounds must be integral-type");
     assert(min <= max && "Object max must be at least object min");
 
+
+
+    //for 1-indexing and other offsets
+    const T visualMin{min+offset};
+    const T visualMax{max+offset};
+
+
     T lower{};
-    T upper{};
 
     while (true){
         lower = askUserInput<T> (minPrompt);
 
-        if (lower < min || lower > max){
+        if (lower < visualMin || lower > visualMax){
             std::cout<<Warnings::outOfRange<<'\n';
             continue;
         }
@@ -131,10 +138,12 @@ std::pair<T, T> askUserRange(std::string_view minPrompt, std::string_view maxPro
         break;
     }
 
+    T upper{};
+
     while(true){
         upper = askUserInput<T> (maxPrompt);
 
-        if(upper < min || upper > max){
+        if(upper < visualMin || upper > visualMax){
             std::cout<<Warnings::outOfRange<<'\n';
             continue;
         }
@@ -147,7 +156,8 @@ std::pair<T, T> askUserRange(std::string_view minPrompt, std::string_view maxPro
         break;
     }
 
-    return {lower, upper};
+    //static-cast 
+    return { lower-offset, upper-offset };
 }
 
 #endif
