@@ -30,6 +30,8 @@ namespace UI
     constexpr std::string_view whichDef{"Which definition does it belong to? "};
 
     constexpr std::string_view missingWord{"Word not in dictionary. Try again."};
+    constexpr std::string_view missingDef{"Word has no definitions."};
+    constexpr std::string_view emptyDict{"Dictionary has no words."};
 
 
     constexpr std::array menuChoices {
@@ -47,8 +49,8 @@ namespace UI
         "Show word list"sv,                        //9
         "Search for word"sv,                       //10
 
-        "Import data for dictionary"sv,            //12
-        "Export data from dictionary"sv,           //13
+        "Import data for dictionary"sv,            //11
+        "Export data from dictionary"sv,           //12
 
         "Exit program"sv                           //0 
     };
@@ -176,6 +178,24 @@ public:
     }
 
 
+    bool checkDictEmpty(){
+        if (current.empty()){
+            std::cout<<UI::emptyDict<<'\n';
+            return true;
+        }
+
+        return false;
+    }
+
+    bool checkWordEmpty(std::size_t i_word){
+        if (current.defCount(i_word) == 0){
+            std::cout<<UI::missingDef<<'\n';
+            return true;
+        }
+
+        return false;
+    }
+
 
 
     //------------------------ PROGRAM FUNCTIONS -----------------------------
@@ -214,6 +234,10 @@ public:
     //3
     void addDef(){
 
+        if (checkDictEmpty()){
+            return;
+        }
+
         //created function askForWord to avoid the visual cancer of nested while loops
         std::size_t i_word{ askForWord(UI::whichWord, UI::missingWord) };
         std::string_view inputWord{current.wordString(i_word)};
@@ -235,7 +259,11 @@ public:
 
     //4
     void addEx(){
-        
+
+        if (checkDictEmpty()){
+            return;
+        }
+
         std::size_t i_word{ askForWord(UI::whichWord, UI::missingWord) };
         std::string_view inputWord{current.wordString(i_word)};
 
@@ -272,7 +300,56 @@ public:
                 }
             }
     }
+
+
+    //5
+    void removeWord(){
+        if (checkDictEmpty()){
+            return;
+        }
         
+        constexpr std::string_view prompt{"Word to remove: "};
+
+        //has to be std::string or data gets corrupted
+        std::string inputWord{ askUserInput<std::string> (prompt) };
+
+        if (current.removeWord(inputWord)){
+            std::cout<<quote(inputWord)<<" removed from the dictionary\n";
+            return;
+        }
+
+        std::cout<<quote(inputWord)<<" is already in the dictionary\n";
+    }
+
+
+    //6
+    void removeDef(){
+        if (checkDictEmpty()){
+            return;
+        }
+
+        std::size_t i_word{askForWord(UI::whichWord, UI::missingWord)};
+
+        //no definitions, don't bother
+        if (checkWordEmpty(i_word)){
+            return;
+        }
+
+        printWord(i_word, 1, false, true, false);
+        std::cout<<'\n';
+        
+        constexpr std::string_view prompt{"Which definition to delete? "};
+        std::size_t i_def{askForDef(i_word, prompt, 1)};
+
+        current.removeDef(i_word, i_def);
+        std::cout<<"Definition removed from word.\n";
+    }
+
+
+    //7
+    void removeEx(){
+
+    }
 
 
 
@@ -307,9 +384,7 @@ public:
     //9
     void showWords(){
 
-        //if there are no words, just tell the user it's empty
-        if( current.empty() ){
-            std::cout<<"Empty dictionary\n";
+        if (checkDictEmpty()){
             return;
         }
 
@@ -360,6 +435,10 @@ public:
 
     //10
     void searchWord(){
+        if (checkDictEmpty()){
+            return;
+        }
+
         std::size_t i_word{ askForWord("Word: ", UI::missingWord)};
         printWord(i_word, 1, true, true, true);
     }
@@ -408,6 +487,15 @@ public:
             break;
         case 4:
             addEx();
+            break;
+        case 5:
+            removeWord();
+            break;
+        case 6:
+            removeDef();
+            break;
+        case 7:
+            removeEx();
             break;
         case 8:
             metadata();

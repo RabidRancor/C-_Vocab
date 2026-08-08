@@ -115,9 +115,9 @@ public:
 
     //for getting the actual text out of an object
     //war against boilerplate and repetition
-    std::string wordString(std::size_t i_word) const { return word(i_word).name; }
-    std::string defString(std::size_t i_word, std::size_t i_def) const { return definition(i_word, i_def).description; }
-    std::string exString(std::size_t i_word, std::size_t i_def, std::size_t i_ex) const { return example(i_word, i_def, i_ex).text; }
+    std::string_view wordString(std::size_t i_word) const { return word(i_word).name; }
+    std::string_view defString(std::size_t i_word, std::size_t i_def) const { return definition(i_word, i_def).description; }
+    std::string_view exString(std::size_t i_word, std::size_t i_def, std::size_t i_ex) const { return example(i_word, i_def, i_ex).text; }
 
 
     //just to make emptiness check easy, i added a dedicated helper function
@@ -207,18 +207,19 @@ public:
 
     //function to remove word from dictionary
     //if input index is out of range (unsigned), don't
-    bool removeWord(std::size_t i_word){
+    bool removeWord(std::string_view text){
 
-        //if index is out of range (doesn't exist)
-        if (i_word >= std::size( words() ))
-            return false;
+        //if it extracts properly to std::size_t
+        //std::optional requires dereference
+        if (auto i_word = findWordIndex(text)){
+            words().erase(
+                words().begin() + *i_word
+            );
+            
+            return true;
+        }
 
-        //just part of the syntax for .erase()
-        words().erase( 
-            words().begin() + i_word 
-        );
-
-        return true;
+        return false;
     }
 
 
