@@ -317,8 +317,10 @@ public:
             std::cout<<quote(inputWord)<<" removed from the dictionary\n";
             return;
         }
+        else{
+            std::cout<<UI::missingWord<<'\n';
+        }
 
-        std::cout<<quote(inputWord)<<" is already in the dictionary\n";
     }
 
 
@@ -337,7 +339,7 @@ public:
 
         printWord(i_word, 1, false, true, false);
         std::cout<<'\n';
-        
+
         constexpr std::string_view prompt{"Which definition to delete? "};
         std::size_t i_def{askForDef(i_word, prompt, 1)};
 
@@ -348,7 +350,9 @@ public:
 
     //7
     void removeEx(){
-
+        if (checkDictEmpty()){
+            return;
+        }
     }
 
 
