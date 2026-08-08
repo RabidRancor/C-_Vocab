@@ -140,11 +140,17 @@ public:
     }
 
 
-    //shortcuts for accessing beginning and end indices of the word list
-    std::size_t start() const { return 0; }
-    std::size_t end() const { return (std::size(m_dict) - 1); }             //might need to be upgraded later (if size is 0, this wont work)
+    //beginning and end indices of word list
+    std::size_t firstWord() const { return 0; }
+    std::size_t lastWord() const { return (wordCount() - 1); }             //might need to be upgraded later (if size is 0, this wont work)
+    
+    //beginning and end indices of definition list
+    std::size_t firstDef() const {return 0;}
+    std::size_t lastDef(std::size_t i_word) const { return defCount(i_word) - 1; }
 
-
+    //beginning and end indices of example list
+    std::size_t firstEx() const { return 0;}
+    std::size_t lastEx(std::size_t i_word, std::size_t i_def) const { return exCount(i_word, i_def) - 1; }
 
 
     void setTitle(std::string_view title){

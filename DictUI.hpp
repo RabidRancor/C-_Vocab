@@ -29,6 +29,8 @@ namespace UI
     constexpr std::string_view whichWord{"Which word does it belong to? "};
     constexpr std::string_view whichDef{"Which definition does it belong to? "};
 
+    constexpr std::string_view missingWord{"Word not in dictionary. Try again."};
+
 
     constexpr std::array menuChoices {
         "Set new title for dictionary"sv,          //1
@@ -76,8 +78,101 @@ private:
 
 public:
 
-    void showSingleWord(std::size_t i_word_input){
-        //if (const auto i_word = current.findWordIndex())
+    //offset for 1-indexing and the like
+    void printWord(std::size_t i_word, std::size_t offset = 0, bool wordNum = true, bool defNum = true, bool exNum = true){
+        //this function does not need to know if the word exists, because IT'S JUST AN INDEX
+        //i took way too long to realize this
+
+
+        //word name
+        std::cout<<'\n';
+
+        if (wordNum)
+            std::cout<<'#'<<i_word+offset<<": ";
+
+        std::cout<<current.wordString(i_word)<<": \n";
+
+
+        //just declaring it since I use it more than once
+        //why not
+        std::size_t defCount = current.defCount(i_word);
+
+
+        //if there are no definitions
+        //I'm gonna check this first because it means you can skip example printing
+        if (defCount == 0){
+            std::cout<<"No definitions or examples\n";
+            return;
+        }
+
+        for (std::size_t i_def{0}; i_def<defCount; ++i_def){
+
+            std::cout<<'\t';
+
+            //if user wants to print the definitions without numbers
+            if (defNum)
+                std::cout<<'('<<i_def+offset<<") ";
+
+            std::cout<<current.defString(i_word, i_def)<<'\n';
+
+            std::size_t exCount = current.exCount(i_word, i_def);
+            //don't print if it has no examples
+            if (exCount > 0){
+
+                //can print examples without numbers
+                for (std::size_t i_ex{0}; i_ex<exCount; ++i_ex){
+
+                    std::cout<<"\t\t";
+
+                    if (exNum)
+                        std::cout<<i_ex+offset<<": ";
+
+
+                    std::cout<<current.exString(i_word, i_def, i_ex)<<'\n';
+                }
+
+            }
+
+        }
+    }
+
+
+
+    //continually prompts for a word and turns this into an index
+    //since findWordIndex is std::optional, we have to check if its a null object or not
+    //and if not, we dereference it
+    std::size_t askForWord(std::string_view prompt, std::string_view warning){
+        while (true){
+            std::string inputWord{askUserInput<std::string> (prompt)};
+
+            //early return
+            if (const auto searchWord = current.findWordIndex(inputWord))
+                return *searchWord;
+
+            std::cout<<warning<<'\n';
+        }
+    }
+
+    //continually prompts for a definition to turn into an index
+    //takes in an int, rather than a std::string_view
+    //because searching a long definition by string sounds taxing on the user
+    //and unintuitive
+    std::size_t askForDef(std::size_t i_word, std::string_view prompt, std::size_t offset = 0){
+
+        while (true){
+            std::size_t i_def {askUserInput<std::size_t> (prompt)};
+
+            //if the n-offset index is >= the largest index + offset, then it is out of range
+            //recall, std::size_t is unsigned, so 0+offset is the minimum allowable index
+            //so it has to fall between these two inequalities
+
+            if (i_def < offset || i_def > (current.lastDef(i_word) + offset) ){
+                std::cout<<Warnings::outOfRange<<'\n';
+                continue;
+            }
+
+            return i_def-offset;
+        }
     }
 
 
@@ -118,26 +213,13 @@ public:
     
     //3
     void addDef(){
-        std::string inputWord{askUserInput<std::string> (UI::whichWord)};
-        
-        //need to extract the index of the word
-        //.addDef() takes care of any duplication/out of range stuff by being bool
 
-        std::size_t i_word{};
+        //created function askForWord to avoid the visual cancer of nested while loops
+        std::size_t i_word{ askForWord(UI::whichWord, UI::missingWord) };
+        std::string_view inputWord{current.wordString(i_word)};
 
-        //continually prompt user until they give a valid word
-        while(true){
-
-            //if input word exists/extracts properly
-            if (const auto searchWord = current.findWordIndex(inputWord)){
-                i_word = *searchWord;
-                break;
-            }
-            else{
-                std::cout<<"Word not in dictionary. Try again.";
-                continue;
-            }
-        }
+        printWord(i_word, 1, false, false, false);
+        std::cout<<'\n';
 
         constexpr std::string_view prompt2{"New definition: "};
         std::string inputDef{askUserInput<std::string> (prompt2)};
@@ -153,44 +235,42 @@ public:
 
     //4
     void addEx(){
-        std::string inputWord{askUserInput<std::string> (UI::whichWord)};
         
-        //need to extract the index of the word
-        //.addDef() takes care of any duplication/out of range stuff by being bool
+        std::size_t i_word{ askForWord(UI::whichWord, UI::missingWord) };
+        std::string_view inputWord{current.wordString(i_word)};
 
-        std::size_t i_word{};
 
-        //continually prompt user until they give a valid word
-        while(true){
+        printWord(i_word, 1, false, true, false);
 
-            //if input word exists/extracts properly
-            if (const auto searchWord = current.findWordIndex(inputWord)){
-                i_word = *searchWord;
-                break;
-            }
-            else{
-                std::cout<<"Word not in dictionary. Try again.";
-                continue;
-            }
+        if (current.defCount(i_word) == 0){
+            std::cout<<"\nCan't add example without definitions\n";
+            return;
         }
 
-
-        #ifdef WORK_IN_PROGRESS
 
         //get definition with index, not string
         //need a function for showing definitions in enumerated list
         //separate from askUserRange
+        std::size_t i_def{ askForDef(i_word, UI::whichDef, 1) };
+
 
         constexpr std::string_view prompt{"New example: "};
-        std::string inputEx{askUserInput<std::string> (prompt)};
 
-        if (current.addEx(i_word, i_def, inputEx))
-            std::cout<<"New example added \n";
-        else{
-            std::cout<<"Duplicate example\n";
-        }
+            while (true){
+                std::string inputEx{askUserInput<std::string> (prompt)};
 
-        #endif
+                //if example is a duplicate
+                if (current.exExists(i_word, i_def, inputEx)){
+                    std::cout<<"Duplicate example. Try again.\n";
+                    continue;
+                }
+
+                else{
+                    current.addEx(i_word, i_def, inputEx);
+                    std::cout<<"New example added\n";
+                    return;
+                }
+            }
     }
         
 
@@ -250,7 +330,7 @@ public:
         //because the UI uses 1-indexing, we need to offset the indices by 1
 
         //default the bounds to the min and max of the wordList
-        std::pair<std::size_t, std::size_t> bounds { current.start(), current.end()};
+        std::pair<std::size_t, std::size_t> bounds { current.firstWord(), current.lastWord()};
 
         //if user chooses 1, then ask for a range
         if (askUserInput<bool> (rangePrompt)) 
@@ -262,7 +342,7 @@ public:
 
 
             //had to cast it to std::size_t because it was treating 1 as int
-            bounds = askUserRange( UI::begin, UI::end, current.start(), current.end(), std::size_t{1});
+            bounds = askUserRange( UI::begin, UI::end, current.firstWord(), current.lastWord(), std::size_t{1});
 
             //converts back to 0-indexing so we can use the below for loop (which assumes 0 indexing)
 
@@ -272,8 +352,16 @@ public:
 
         //this way allowed me to avoid repeating this for each condition
         for (std::size_t i{bounds.first}; i<=bounds.second; ++i){
-            std::cout<<'('<<(i+1)<<") "<<current.wordString(i)<<'\n';
+            std::cout<<'#'<<(i+1)<<": "<<current.wordString(i)<<'\n';
         }
+    }
+
+
+
+    //10
+    void searchWord(){
+        std::size_t i_word{ askForWord("Word: ", UI::missingWord)};
+        printWord(i_word, 1, true, true, true);
     }
 
 
@@ -284,7 +372,7 @@ public:
 
 
     void listOptions(){
-        std::cout<<'\n';
+        std::cout<<"\nENTER NUMBER TO MAKE SELECTION\n";
 
         //print indices 0 to 11 (everything but the last string_view)
         for (std::size_t i{0}; i < (std::size(UI::menuChoices) -1); ++i ){
@@ -327,7 +415,9 @@ public:
         case 9:
             showWords();
             break;
-
+        case 10:
+            searchWord();
+            break;
         }
         
         return true;
